@@ -1,30 +1,42 @@
-from fastapi import FastAPI
-import requests
+from fastapi import FastAPI, File, UploadFile, Form
+import httpx
 
-app = FastAPI(title="Python AI Gateway")
+app = FastAPI(title="Intelligent Enterprise Automation Platform - API Gateway")
 
-# Base URLs for your microservices
-RESUME_PARSER_URL = "http://127.0.0.1:8001"
-INVOICE_OCR_URL = "http://127.0.0.1:8002"
-EMAIL_SUMMARIZER_URL = "http://127.0.0.1:8003"
+# ✅ Resume Parser
+@app.post("/resume/parse")
+async def parse_resume(file: UploadFile = File(...)):
+    try:
+        async with httpx.AsyncClient() as client:
+            files = {'file': (file.filename, await file.read(), file.content_type)}
+            response = await client.post("http://127.0.0.1:8000/parse_resume/", files=files)
+        return response.json()
+    except Exception as e:
+        return {"error": str(e)}
 
+# ✅ Invoice OCR
+@app.post("/invoice/extract")
+async def extract_invoice(file: UploadFile = File(...)):
+    try:
+        async with httpx.AsyncClient() as client:
+            files = {'file': (file.filename, await file.read(), file.content_type)}
+            response = await client.post("http://127.0.0.1:8001/extract_invoice/", files=files)
+        return response.json()
+    except Exception as e:
+        return {"error": str(e)}
+
+# ✅ Email Summarizer
+@app.post("/email/summarize")
+async def summarize_email(content: str = Form(...)):
+    try:
+        async with httpx.AsyncClient() as client:
+            data = {"content": content}
+            response = await client.post("http://127.0.0.1:8002/summarize_email/", json=data)
+        return response.json()
+    except Exception as e:
+        return {"error": str(e)}
+
+# ✅ Health check route
 @app.get("/")
-def home():
-    return {"message": "Main API Gateway running successfully."}
-
-@app.post("/resume-parser/")
-def parse_resume(file: bytes):
-    files = {"file": ("resume.pdf", file)}
-    response = requests.post(f"{RESUME_PARSER_URL}/parse_resume", files=files)
-    return response.json()
-
-@app.post("/invoice-ocr/")
-def extract_invoice(file: bytes):
-    files = {"file": ("invoice.png", file)}
-    response = requests.post(f"{INVOICE_OCR_URL}/extract_text", files=files)
-    return response.json()
-
-@app.post("/email-summary/")
-def summarize_email(text: str):
-    response = requests.post(f"{EMAIL_SUMMARIZER_URL}/summarize", json={"text": text})
-    return response.json()
+def root():
+    return {"message": "API Gateway is running! Routes: /resume/parse, /invoice/extract, /email/summarize"}
